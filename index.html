@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>py-brute-force-detector</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js for Visual Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            soc: {
+              bg: '#070b14',
+              panel: '#0d1424',
+              card: '#11192c',
+              border: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for raw log console & tables */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    /* Subtle glowing card accents */
+    .glow-cyan {
+      box-shadow: 0 0 24px -10px rgba(34, 211, 238, 0.35);
+    }
+    .glow-crimson {
+      box-shadow: 0 0 24px -10px rgba(244, 63, 94, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-soc-bg text-slate-100 font-sans min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-soc-border bg-soc-panel/85 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <!-- Shield / Security Logo -->
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-500/40 flex items-center justify-center glow-cyan shrink-0">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.97-3.05 9.15-7 10-3.95-.85-7-5.03-7-10V7l7-4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold font-mono tracking-tight text-white">py-brute-force-detector</h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Engine Active
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400">SSH Log Analyzer &amp; Sliding-Window Brute-Force Detector</p>
+        </div>
+      </div>
+
+      <!-- Export CSV Action -->
+      <div class="flex items-center gap-2.5">
+        <button id="exportCsvBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 hover:border-cyan-500/50 transition cursor-pointer">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          Export incident_report.csv
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Toast Notification Banner (Non-blocking alternative to alert) -->
+    <div id="toastBanner" class="hidden rounded-xl border px-4 py-3 text-sm flex items-center justify-between transition-all"></div>
+
+    <!-- Controls & Data Ingestion Panel -->
+    <section class="bg-soc-panel border border-soc-border rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/25">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+        <!-- Generate & Upload Buttons -->
+        <div class="lg:col-span-5 flex flex-col sm:flex-row gap-3">
+          <button id="generateSampleBtn" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 hover:border-cyan-500/50 transition cursor-pointer">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Generate Sample Logs
+          </button>
+
+          <label for="logFileInput" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-dashed border-slate-600 hover:border-emerald-400 transition cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <span id="uploadLabel" class="truncate max-w-[160px]">Upload .log/.txt File</span>
+            <input id="logFileInput" type="file" accept=".log,.txt" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Sliding-Window Parameters -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-soc-bg/70 border border-soc-border rounded-xl p-3">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="thresholdSlider" class="text-slate-400 font-medium">Fail Threshold</label>
+              <span id="thresholdVal" class="font-mono font-semibold text-cyan-400">5 attempts</span>
+            </div>
+            <input id="thresholdSlider" type="range" min="2" max="15" value="5" class="w-full accent-cyan-400 cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="windowSlider" class="text-slate-400 font-medium">Time Window</label>
+              <span id="windowVal" class="font-mono font-semibold text-emerald-400">120 sec</span>
+            </div>
+            <input id="windowSlider" type="range" min="30" max="600" step="10" value="120" class="w-full accent-emerald-400 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Re-run Analysis -->
+        <div class="lg:col-span-2">
+          <button id="runAnalysisBtn" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z" />
+            </svg>
+            Analyze
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Total Log Entries -->
+      <div class="bg-soc-panel border border-soc-border rounded-2xl p-5 flex items-start justify-between glow-cyan">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Log Entries</p>
+          <p id="kpiTotalLines" class="text-3xl font-bold font-mono text-white mt-2">0</p>
+          <p id="kpiAcceptedSub" class="text-xs text-emerald-400 mt-1">0 accepted logins</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Failed Attempts -->
+      <div class="bg-soc-panel border border-soc-border rounded-2xl p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Failed Attempts</p>
+          <p id="kpiFailedAttempts" class="text-3xl font-bold font-mono text-amber-400 mt-2">0</p>
+          <p id="kpiUniqueIpsSub" class="text-xs text-slate-400 mt-1">0 unique source IPs</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Flagged IPs -->
+      <div class="bg-soc-panel border border-soc-border rounded-2xl p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Flagged IPs</p>
+          <p id="kpiFlaggedIps" class="text-3xl font-bold font-mono text-amber-300 mt-2">0</p>
+          <p id="kpiHighSub" class="text-xs text-amber-400/90 mt-1">0 HIGH severity</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Critical Alerts -->
+      <div class="bg-soc-panel border border-soc-border rounded-2xl p-5 flex items-start justify-between glow-crimson">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Critical Alerts</p>
+          <p id="kpiCriticalAlerts" class="text-3xl font-bold font-mono text-rose-400 mt-2">0</p>
+          <p class="text-xs text-rose-400/90 mt-1">Brute-force + accepted login</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m0-6V7m0 14a9 9 0 110-18 9 9 0 010 18z" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chart + Flagged Incidents Summary Table -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Chart.js Grouped Bar Chart: Failed vs. Accepted per IP -->
+      <div class="lg:col-span-5 bg-soc-panel border border-soc-border rounded-2xl p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Failed vs. Accepted Logins per IP</h2>
+            <p class="text-xs text-slate-400">Grouped sshd authentication counts</p>
+          </div>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">Chart.js</span>
+        </div>
+        <div class="relative flex-1 min-h-[260px]">
+          <canvas id="authChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Flagged Incidents Table -->
+      <div class="lg:col-span-7 bg-soc-panel border border-soc-border rounded-2xl p-5 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Flagged Incidents Summary</h2>
+            <p class="text-xs text-slate-400">IPs breaching the sliding-window brute-force threshold</p>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] font-semibold">
+            <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">CRITICAL</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">HIGH</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-soc-border text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 pr-3">Source IP</th>
+                <th class="py-2.5 px-2">Severity</th>
+                <th class="py-2.5 px-2 text-center">Max in Window</th>
+                <th class="py-2.5 px-2 text-center">Total Fails</th>
+                <th class="py-2.5 px-2 text-center">Accepted</th>
+                <th class="py-2.5 pl-2">Targeted Users</th>
+              </tr>
+            </thead>
+            <tbody id="incidentsTableBody" class="divide-y divide-soc-border/60 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Interactive Filterable & Searchable Raw Log Console -->
+    <section class="bg-soc-panel border border-soc-border rounded-2xl p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Raw Log Console (<span class="font-mono text-cyan-400">auth.log</span>)</h2>
+          <p class="text-xs text-slate-400">Search by IP, username, or message and filter by severity badge</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <!-- Search input -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+            </svg>
+            <input
+              id="logSearchInput"
+              type="text"
+              placeholder="Search IP, user, or text..."
+              class="w-full sm:w-56 pl-9 pr-3 py-1.5 rounded-lg text-xs font-mono bg-soc-bg border border-soc-border text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            />
+          </div>
+
+          <!-- Filter buttons -->
+          <div class="flex flex-wrap items-center gap-1.5" id="logFilterGroup">
+            <button data-filter="ALL" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition">All</button>
+            <button data-filter="CRITICAL" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-rose-500/40 cursor-pointer transition">Critical</button>
+            <button data-filter="FAILED" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-amber-500/40 cursor-pointer transition">Failed</button>
+            <button data-filter="ACCEPTED" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-emerald-500/40 cursor-pointer transition">Accepted</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rawLogContainer" class="bg-[#05080f] border border-soc-border rounded-xl p-4 font-mono text-xs leading-relaxed max-h-80 overflow-y-auto space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 text-center text-xs text-slate-500 font-mono">
+    py-brute-force-detector &bull; Client-side SSH Log Analysis &amp; Triage Interface
+  </footer>
+
+  <script>
+    // Application State
+    let rawLogLines = [];
+    let parsedEvents = [];
+    let flaggedIncidents = [];
+    let allIpStats = [];
+    let flaggedIpSeverity = new Map();
+    let activeFilter = 'ALL';
+    let authChart = null;
+
+    // Regex Patterns (aligned with analyzer.py)
+    const LOG_PATTERN = /^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}:\d{2}:\d{2})\s+\S+\s+sshd\[\d+\]:\s+(.+)$/;
+    const FAILED_PATTERN = /Failed password for (?:invalid user )?(\S+) from (\d+\.\d+\.\d+\.\d+)/;
+    const ACCEPTED_PATTERN = /Accepted password for (\S+) from (\d+\.\d+\.\d+\.\d+)/;
+
+    const MONTH_MAP = {
+      Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+      Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
+    };
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // DOM Elements
+    const thresholdSlider = document.getElementById('thresholdSlider');
+    const windowSlider = document.getElementById('windowSlider');
+    const thresholdVal = document.getElementById('thresholdVal');
+    const windowVal = document.getElementById('windowVal');
+    const generateSampleBtn = document.getElementById('generateSampleBtn');
+    const runAnalysisBtn = document.getElementById('runAnalysisBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const logFileInput = document.getElementById('logFileInput');
+    const uploadLabel = document.getElementById('uploadLabel');
+    const logSearchInput = document.getElementById('logSearchInput');
+    const toastBanner = document.getElementById('toastBanner');
+
+    // Non-blocking toast banner
+    function showToast(message, type = 'info') {
+      const styles = {
+        info: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300',
+        success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300',
+        warning: 'bg-amber-500/10 border-amber-500/30 text-amber-300',
+        error: 'bg-rose-500/10 border-rose-500/30 text-rose-300',
+      };
+      toastBanner.className = `rounded-xl border px-4 py-3 text-sm flex items-center justify-between transition-all ${styles[type] || styles.info}`;
+      toastBanner.innerHTML = `<span>${message}</span><button onclick="this.parentElement.classList.add('hidden')" class="text-xs opacity-75 hover:opacity-100 ml-4 cursor-pointer">Dismiss</button>`;
+      toastBanner.classList.remove('hidden');
+      setTimeout(() => toastBanner.classList.add('hidden'), 4500);
+    }
+
+    function formatSyslogTs(date) {
+      const m = MONTH_NAMES[date.getMonth()];
+      const d = String(date.getDate()).padStart(2, ' ');
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      const ss = String(date.getSeconds()).padStart(2, '0');
+      return `${m} ${d} ${hh}:${mm}:${ss}`;
+    }
+
+    // Generate realistic sample SSH logs including brute-force burst from 203.0.113.88 with follow-up root login
+    function generateSampleLogs() {
+      const baseTime = new Date(2026, 11, 17, 10, 0, 0);
+      const normalIps = ['192.168.1.10', '192.168.1.24', '10.0.0.15', '172.16.0.8'];
+      const attackerIp = '203.0.113.88';
+      const scannerIp = '198.51.100.42';
+      const lines = [];
+
+      // Normal SSH traffic
+      for (let i = 0; i < 25; i++) {
+        const ts = new Date(baseTime.getTime() + i * 18000);
+        const ip = normalIps[Math.floor(Math.random() * normalIps.length)];
+        const user = ['devuser', 'deploy', 'ubuntu'][Math.floor(Math.random() * 3)];
+        const port = 40000 + Math.floor(Math.random() * 20000);
+        if (Math.random() < 0.8) {
+          lines.push(`${formatSyslogTs(ts)} soc-lab sshd[1024]: Accepted password for ${user} from ${ip} port ${port} ssh2`);
+        } else {
+          lines.push(`${formatSyslogTs(ts)} soc-lab sshd[1024]: Failed password for ${user} from ${ip} port ${port} ssh2`);
+        }
+      }
+
+      // Secondary brute-force burst (HIGH - no accepted login)
+      const scanStart = new Date(baseTime.getTime() + 4 * 60000);
+      for (let k = 0; k < 6; k++) {
+        const ts = new Date(scanStart.getTime() + k * 14000);
+        const target = k % 2 === 0 ? 'admin' : 'oracle';
+        lines.push(`${formatSyslogTs(ts)} soc-lab sshd[1890]: Failed password for invalid user ${target} from ${scannerIp} port ${48000 + k} ssh2`);
+      }
+
+      // Primary brute-force burst from 203.0.113.88
+      const attackStart = new Date(baseTime.getTime() + 8 * 60000);
+      for (let j = 0; j < 9; j++) {
+        const ts = new Date(attackStart.getTime() + j * 12000);
+        const targetUser = j % 2 === 0 ? 'root' : 'admin';
+        lines.push(`${formatSyslogTs(ts)} soc-lab sshd[2048]: Failed password for invalid user ${targetUser} from ${attackerIp} port ${51000 + j} ssh2`);
+      }
+
+      // Follow-up accepted root login from 203.0.113.88 (escalates to CRITICAL)
+      const tsAfter = new Date(attackStart.getTime() + 120000);
+      lines.push(`${formatSyslogTs(tsAfter)} soc-lab sshd[2048]: Accepted password for root from ${attackerIp} port 51099 ssh2`);
+
+      rawLogLines = lines.sort((a, b) => a.localeCompare(b));
+      uploadLabel.textContent = 'Upload .log/.txt File';
+      runAnalysis();
+      showToast(`Loaded ${rawLogLines.length} sample SSH log entries (including brute-force burst from 203.0.113.88).`, 'success');
+    }
+
+    // Core Sliding-Window Brute-Force Detection Engine
+    function runAnalysis() {
+      const threshold = parseInt(thresholdSlider.value, 10);
+      const windowSeconds = parseInt(windowSlider.value, 10);
+
+      const failedByIp = new Map();
+      const acceptedByIp = new Map();
+      const uniqueIps = new Set();
+      let totalFailed = 0;
+      let totalAccepted = 0;
+      parsedEvents = [];
+
+      for (const rawLine of rawLogLines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        const match = line.match(LOG_PATTERN);
+        if (!match) {
+          parsedEvents.push({ raw: line, type: 'OTHER', ip: null, user: null, ts: null });
+          continue;
+        }
+
+        const [, monthStr, dayStr, timeStr, msg] = match;
+        const [hh, mm, ss] = timeStr.split(':').map(Number);
+        const ts = new Date(2026, MONTH_MAP[monthStr] ?? 0, parseInt(dayStr, 10), hh, mm, ss);
+
+        const failMatch = msg.match(FAILED_PATTERN);
+        if (failMatch) {
+          const user = failMatch[1];
+          const ip = failMatch[2];
+          uniqueIps.add(ip);
+          totalFailed++;
+          if (!failedByIp.has(ip)) failedByIp.set(ip, []);
+          failedByIp.get(ip).push({ ts, user });
+          parsedEvents.push({ raw: line, type: 'FAILED', ip, user, ts });
+          continue;
+        }
+
+        const accMatch = msg.match(ACCEPTED_PATTERN);
+        if (accMatch) {
+          const user = accMatch[1];
+          const ip = accMatch[2];
+          uniqueIps.add(ip);
+          totalAccepted++;
+          if (!acceptedByIp.has(ip)) acceptedByIp.set(ip, []);
+          acceptedByIp.get(ip).push({ ts, user });
+          parsedEvents.push({ raw: line, type: 'ACCEPTED', ip, user, ts });
+          continue;
+        }
+
+        parsedEvents.push({ raw: line, type: 'OTHER', ip: null, user: null, ts });
+      }
+
+      // Compute sliding-window metrics per IP
+      flaggedIncidents = [];
+      flaggedIpSeverity.clear();
+      allIpStats = [];
+
+      for (const ip of uniqueIps) {
+        const fails = (failedByIp.get(ip) || []).sort((a, b) => a.ts - b.ts);
+        const accepts = acceptedByIp.get(ip) || [];
+
+        let maxInWindow = 0;
+        let windowStart = fails.length ? fails[0].ts : null;
+        let windowEnd = fails.length ? fails[fails.length - 1].ts : null;
+
+        for (let i = 0; i < fails.length; i++) {
+          const startT = fails[i].ts;
+          let count = 0;
+          let endT = startT;
+          for (let j = i; j < fails.length; j++) {
+            if ((fails[j].ts - startT) / 1000 <= windowSeconds) {
+              count++;
+              endT = fails[j].ts;
+            } else {
+              break;
+            }
+          }
+          if (count > maxInWindow) {
+            maxInWindow = count;
+            windowStart = startT;
+            windowEnd = endT;
+          }
+        }
+
+        const targetedUsers = [...new Set(fails.map(f => f.user))].sort();
+
+        allIpStats.push({
+          ip,
+          failed: fails.length,
+          accepted: accepts.length,
+        });
+
+        if (maxInWindow >= threshold) {
+          const severity = accepts.length > 0 ? 'CRITICAL' : 'HIGH';
+          flaggedIpSeverity.set(ip, severity);
+          flaggedIncidents.push({
+            source_ip: ip,
+            severity,
+            max_failures_in_window: maxInWindow,
+            total_failed_attempts: fails.length,
+            successful_logins: accepts.length,
+            targeted_users: targetedUsers.join(', ') || 'N/A',
+            window_start: windowStart ? windowStart.toISOString() : '',
+            window_end: windowEnd ? windowEnd.toISOString() : '',
+          });
+        }
+      }
+
+      // Sort flagged incidents: CRITICAL first, then highest failures
+      const rank = { CRITICAL: 0, HIGH: 1 };
+      flaggedIncidents.sort((a, b) => rank[a.severity] - rank[b.severity] || b.total_failed_attempts - a.total_failed_attempts);
+      allIpStats.sort((a, b) => (b.failed + b.accepted) - (a.failed + a.accepted));
+
+      const criticalCount = flaggedIncidents.filter(i => i.severity === 'CRITICAL').length;
+      const highCount = flaggedIncidents.filter(i => i.severity === 'HIGH').length;
+
+      // Update KPI Summary Cards
+      document.getElementById('kpiTotalLines').textContent = rawLogLines.length;
+      document.getElementById('kpiAcceptedSub').textContent = `${totalAccepted} accepted logins`;
+      document.getElementById('kpiFailedAttempts').textContent = totalFailed;
+      document.getElementById('kpiUniqueIpsSub').textContent = `${uniqueIps.size} unique source IPs`;
+      document.getElementById('kpiFlaggedIps').textContent = flaggedIncidents.length;
+      document.getElementById('kpiHighSub').textContent = `${highCount} HIGH severity`;
+      document.getElementById('kpiCriticalAlerts').textContent = criticalCount;
+
+      renderChart();
+      renderIncidentsTable();
+      renderRawLogs();
+    }
+
+    // Render Grouped Bar Chart: Failed vs. Accepted Logins per IP
+    function renderChart() {
+      const ctx = document.getElementById('authChart').getContext('2d');
+      if (authChart) authChart.destroy();
+
+      const labels = allIpStats.map(s => s.ip);
+      const failedData = allIpStats.map(s => s.failed);
+      const acceptedData = allIpStats.map(s => s.accepted);
+
+      authChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Failed',
+              data: failedData,
+              backgroundColor: allIpStats.map(s =>
+                flaggedIpSeverity.get(s.ip) === 'CRITICAL'
+                  ? 'rgba(244, 63, 94, 0.85)'
+                  : 'rgba(245, 158, 11, 0.8)'
+              ),
+              borderColor: allIpStats.map(s =>
+                flaggedIpSeverity.get(s.ip) === 'CRITICAL' ? '#fb7185' : '#fbbf24'
+              ),
+              borderWidth: 1,
+              borderRadius: 5,
+            },
+            {
+              label: 'Accepted',
+              data: acceptedData,
+              backgroundColor: 'rgba(16, 185, 129, 0.75)',
+              borderColor: '#34d399',
+              borderWidth: 1,
+              borderRadius: 5,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 }, boxWidth: 12 }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              borderColor: '#334155',
+              borderWidth: 1,
+              padding: 10,
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#94a3b8', stepSize: 1, font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    // Render Flagged Incidents Table
+    function renderIncidentsTable() {
+      const tbody = document.getElementById('incidentsTableBody');
+      if (!flaggedIncidents.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 font-sans">No IPs crossed the current brute-force threshold.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = flaggedIncidents.map(item => {
+        const isCritical = item.severity === 'CRITICAL';
+        const badgeCls = isCritical
+          ? 'bg-rose-500/15 text-rose-400 border-rose-500/40'
+          : 'bg-amber-500/15 text-amber-400 border-amber-500/40';
+        const ipCls = isCritical ? 'text-rose-300 font-semibold' : 'text-amber-300 font-medium';
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 pr-3 whitespace-nowrap ${ipCls}">${item.source_ip}</td>
+            <td class="py-3 px-2 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">
+                ${item.severity}
+              </span>
+            </td>
+            <td class="py-3 px-2 text-center text-white font-semibold">${item.max_failures_in_window}</td>
+            <td class="py-3 px-2 text-center text-slate-300">${item.total_failed_attempts}</td>
+            <td class="py-3 px-2 text-center ${item.successful_logins > 0 ? 'text-rose-400 font-bold' : 'text-slate-500'}">${item.successful_logins}</td>
+            <td class="py-3 pl-2 text-slate-300 max-w-[160px] truncate" title="${item.targeted_users}">${item.targeted_users}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Render Filterable & Searchable Raw Log Console
+    function renderRawLogs() {
+      const container = document.getElementById('rawLogContainer');
+      const query = logSearchInput.value.trim().toLowerCase();
+
+      const filtered = parsedEvents.filter(ev => {
+        if (query && !ev.raw.toLowerCase().includes(query)) return false;
+        const sev = ev.ip ? flaggedIpSeverity.get(ev.ip) : null;
+        if (activeFilter === 'CRITICAL') return sev === 'CRITICAL';
+        if (activeFilter === 'FAILED') return ev.type === 'FAILED';
+        if (activeFilter === 'ACCEPTED') return ev.type === 'ACCEPTED';
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<p class="text-slate-500 py-6 text-center">No log lines match your current filter/search.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ev => {
+        const sev = ev.ip ? flaggedIpSeverity.get(ev.ip) : null;
+        let rowStyle = 'text-slate-400';
+        let badge = `<span class="inline-block w-16 text-[10px] font-semibold mr-2 text-slate-500">[INFO]</span>`;
+
+        if (sev === 'CRITICAL' && ev.type === 'ACCEPTED') {
+          rowStyle = 'text-rose-200 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded font-semibold';
+          badge = `<span class="inline-block w-16 text-[10px] font-bold mr-2 text-rose-400">[CRITICAL]</span>`;
+        } else if (ev.type === 'FAILED') {
+          rowStyle = sev ? 'text-rose-300 bg-rose-500/5 px-2 py-0.5 rounded' : 'text-amber-300';
+          badge = sev === 'CRITICAL'
+            ? `<span class="inline-block w-16 text-[10px] font-bold mr-2 text-rose-400">[CRITICAL]</span>`
+            : `<span class="inline-block w-16 text-[10px] font-semibold mr-2 text-amber-400">[FAILED]</span>`;
+        } else if (ev.type === 'ACCEPTED') {
+          rowStyle = 'text-emerald-400';
+          badge = `<span class="inline-block w-16 text-[10px] font-semibold mr-2 text-emerald-500">[ACCEPTED]</span>`;
+        }
+
+        const safeLine = ev.raw.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<div class="whitespace-pre-wrap break-all ${rowStyle}">${badge}${safeLine}</div>`;
+      }).join('');
+    }
+
+    // Export incident_report.csv
+    function exportCsv() {
+      if (!flaggedIncidents.length) {
+        showToast('No flagged incidents available to export.', 'warning');
+        return;
+      }
+      const headers = [
+        'source_ip',
+        'severity',
+        'max_failures_in_window',
+        'total_failed_attempts',
+        'successful_logins',
+        'targeted_users',
+        'window_start',
+        'window_end'
+      ];
+      const rows = [
+        headers.join(','),
+        ...flaggedIncidents.map(i => [
+          i.source_ip,
+          i.severity,
+          i.max_failures_in_window,
+          i.total_failed_attempts,
+          i.successful_logins,
+          `"${i.targeted_users}"`,
+          `"${i.window_start}"`,
+          `"${i.window_end}"`
+        ].join(','))
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'incident_report.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${flaggedIncidents.length} flagged incident(s) to incident_report.csv.`, 'success');
+    }
+
+    // Event Bindings
+    thresholdSlider.addEventListener('input', () => {
+      thresholdVal.textContent = `${thresholdSlider.value} attempts`;
+    });
+    windowSlider.addEventListener('input', () => {
+      windowVal.textContent = `${windowSlider.value} sec`;
+    });
+    generateSampleBtn.addEventListener('click', generateSampleLogs);
+    runAnalysisBtn.addEventListener('click', () => {
+      runAnalysis();
+      showToast('Re-analyzed logs with updated threshold and time window.', 'info');
+    });
+    exportCsvBtn.addEventListener('click', exportCsv);
+    logSearchInput.addEventListener('input', renderRawLogs);
+
+    logFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        rawLogLines = String(ev.target.result || '').split(/\r?\n/).filter(l => l.trim().length > 0);
+        uploadLabel.textContent = file.name;
+        runAnalysis();
+        showToast(`Loaded ${rawLogLines.length} lines from "${file.name}".`, 'success');
+      };
+      reader.readAsText(file);
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-cyan-500/40 cursor-pointer transition';
+        });
+        btn.className = 'filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition';
+        renderRawLogs();
+      });
+    });
+
+    // Startup: Pre-load sample SSH logs and run analysis
+    window.addEventListener('DOMContentLoaded', generateSampleLogs);
+  </script>
+</body>
+</html>
