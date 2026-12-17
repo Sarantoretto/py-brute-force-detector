@@ -1,4 +1,4 @@
-# Mini-SOC: SSH Log Analyzer & Brute-Force Detector
+Py-Brute-Force Detector
 
 A Python utility that parses SSH authentication logs, detects brute-force login bursts within a sliding time window, flags high-risk source IPs, and exports an incident summary to CSV.
 
