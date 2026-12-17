@@ -1,0 +1,2 @@
+source_ip,severity,max_failures_in_window,total_failed_attempts,successful_logins,targeted_users,window_start,window_end
+203.0.113.88,CRITICAL,9,9,1,"admin, root",2026-12-17 10:08:00,2026-12-17 10:09:36

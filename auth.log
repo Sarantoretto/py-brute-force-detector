@@ -1,0 +1,35 @@
+Dec 17 10:00:00 soc-lab sshd[1024]: Accepted password for devuser from 10.0.0.15 port 48641 ssh2
+Dec 17 10:00:18 soc-lab sshd[1024]: Accepted password for deploy from 10.0.0.15 port 55485 ssh2
+Dec 17 10:00:36 soc-lab sshd[1024]: Accepted password for deploy from 10.0.0.15 port 42426 ssh2
+Dec 17 10:00:54 soc-lab sshd[1024]: Failed password for ubuntu from 192.168.1.10 port 49824 ssh2
+Dec 17 10:01:12 soc-lab sshd[1024]: Accepted password for deploy from 10.0.0.15 port 55240 ssh2
+Dec 17 10:01:30 soc-lab sshd[1024]: Accepted password for ubuntu from 192.168.1.24 port 47330 ssh2
+Dec 17 10:01:48 soc-lab sshd[1024]: Accepted password for ubuntu from 192.168.1.24 port 58992 ssh2
+Dec 17 10:02:06 soc-lab sshd[1024]: Accepted password for deploy from 192.168.1.10 port 54694 ssh2
+Dec 17 10:02:24 soc-lab sshd[1024]: Accepted password for ubuntu from 192.168.1.10 port 49901 ssh2
+Dec 17 10:02:42 soc-lab sshd[1024]: Failed password for deploy from 192.168.1.10 port 49738 ssh2
+Dec 17 10:03:00 soc-lab sshd[1024]: Accepted password for deploy from 192.168.1.10 port 50283 ssh2
+Dec 17 10:03:18 soc-lab sshd[1024]: Accepted password for ubuntu from 172.16.0.8 port 42158 ssh2
+Dec 17 10:03:36 soc-lab sshd[1024]: Accepted password for devuser from 192.168.1.10 port 43258 ssh2
+Dec 17 10:03:54 soc-lab sshd[1024]: Accepted password for deploy from 172.16.0.8 port 55261 ssh2
+Dec 17 10:04:12 soc-lab sshd[1024]: Accepted password for deploy from 192.168.1.10 port 49799 ssh2
+Dec 17 10:04:30 soc-lab sshd[1024]: Accepted password for deploy from 10.0.0.15 port 55322 ssh2
+Dec 17 10:04:48 soc-lab sshd[1024]: Accepted password for devuser from 192.168.1.10 port 59125 ssh2
+Dec 17 10:05:06 soc-lab sshd[1024]: Accepted password for deploy from 192.168.1.24 port 47248 ssh2
+Dec 17 10:05:24 soc-lab sshd[1024]: Failed password for devuser from 10.0.0.15 port 55078 ssh2
+Dec 17 10:05:42 soc-lab sshd[1024]: Accepted password for ubuntu from 10.0.0.15 port 57642 ssh2
+Dec 17 10:06:00 soc-lab sshd[1024]: Accepted password for devuser from 192.168.1.10 port 49185 ssh2
+Dec 17 10:06:18 soc-lab sshd[1024]: Accepted password for deploy from 192.168.1.24 port 45521 ssh2
+Dec 17 10:06:36 soc-lab sshd[1024]: Accepted password for deploy from 172.16.0.8 port 46713 ssh2
+Dec 17 10:06:54 soc-lab sshd[1024]: Accepted password for devuser from 192.168.1.24 port 40274 ssh2
+Dec 17 10:07:12 soc-lab sshd[1024]: Accepted password for devuser from 172.16.0.8 port 59224 ssh2
+Dec 17 10:08:00 soc-lab sshd[2048]: Failed password for invalid user root from 203.0.113.88 port 51000 ssh2
+Dec 17 10:08:12 soc-lab sshd[2048]: Failed password for invalid user admin from 203.0.113.88 port 51001 ssh2
+Dec 17 10:08:24 soc-lab sshd[2048]: Failed password for invalid user root from 203.0.113.88 port 51002 ssh2
+Dec 17 10:08:36 soc-lab sshd[2048]: Failed password for invalid user admin from 203.0.113.88 port 51003 ssh2
+Dec 17 10:08:48 soc-lab sshd[2048]: Failed password for invalid user root from 203.0.113.88 port 51004 ssh2
+Dec 17 10:09:00 soc-lab sshd[2048]: Failed password for invalid user admin from 203.0.113.88 port 51005 ssh2
+Dec 17 10:09:12 soc-lab sshd[2048]: Failed password for invalid user root from 203.0.113.88 port 51006 ssh2
+Dec 17 10:09:24 soc-lab sshd[2048]: Failed password for invalid user admin from 203.0.113.88 port 51007 ssh2
+Dec 17 10:09:36 soc-lab sshd[2048]: Failed password for invalid user root from 203.0.113.88 port 51008 ssh2
+Dec 17 10:10:00 soc-lab sshd[2048]: Accepted password for root from 203.0.113.88 port 51099 ssh2
